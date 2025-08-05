@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lesson 1: Confidence Intervals | Inference Statistics</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f9f9f9;
+        }
+        h1, h2, h3 {
+            color: #2c3e50;
+        }
+        .video-container {
+            background-color: #e1f5fe;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 20px 0;
+            text-align: center;
+        }
+        .interactive-tool {
+            background-color: #e8f5e9;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+        .quiz {
+            background-color: #fff8e1;
+            padding: 15px;
+            border-left: 4px solid #ffc107;
+            margin: 15px 0;
+        }
+        button {
+            background-color: #4285f4;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 5px;
+        }
+        button:hover {
+            background-color: #3367d6;
+        }
+        .discussion {
+            background-color: #f3e5f5;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+        .simulation-container {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        .controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+        .control-group {
+            background-color: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .chart-container {
+            position: relative;
+            height: 400px;
+            width: 100%;
+        }
+        .stats {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 10px;
+            font-weight: bold;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 500;
+        }
+        input[type="range"] {
+            width: 100%;
+        }
+        .value-display {
+            text-align: right;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+    <h1>Lesson 1: Confidence Intervals</h1>
+    <p><strong>Learning Objective:</strong> Understand how to construct and interpret confidence intervals for population parameters.</p>
+    
+    <div class="video-container">
+        <h2>Video Lecture: Introduction to Confidence Intervals</h2>
+        <p><em>Duration: 15 minutes</em></p>
+        <div style="background-color: #000; height: 400px; display: flex; justify-content: center; align-items: center; color: white; margin: 20px 0;">
+            <iframe width="560" height="315" src="https://www.youtube.com/embed/w3tM-PMThXk?si=mo1dtR2N-Lv-dNAF" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+        </div>
+        <p><strong>Key Point:</strong> <strong>A 95% confidence interval means that if we repeated our sampling process many times, 95% of the intervals would contain the true population parameter.</strong></p>
+    </div>
+    
+    <div class="interactive-tool">
+        <h2>Confidence Interval Simulation</h2>
+        <p>Generate samples and observe how confidence intervals behave:</p>
+        
+        <div class="simulation-container">
+            <div class="controls">
+                <div class="control-group">
+                    <label for="populationMean">Population Mean (µ)</label>
+                    <input type="range" id="populationMean" min="50" max="150" value="100">
+                    <div class="value-display">µ = <span id="populationMeanValue">100</span></div>
+                    
+                    <label for="populationSD">Population Standard Deviation (σ)</label>
+                    <input type="range" id="populationSD" min="5" max="30" value="15">
+                    <div class="value-display">σ = <span id="populationSDValue">15</span></div>
+                </div>
+                
+                <div class="control-group">
+                    <label for="sampleSize">Sample Size (n)</label>
+                    <input type="range" id="sampleSize" min="5" max="100" value="30">
+                    <div class="value-display">n = <span id="sampleSizeValue">30</span></div>
+                    
+                    <label for="confidenceLevel">Confidence Level</label>
+                    <select id="confidenceLevel">
+                        <option value="1.645">90%</option>
+                        <option value="1.96" selected>95%</option>
+                        <option value="2.576">99%</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="control-group">
+                <button onclick="generateOneSample()">Generate One Sample</button>
+                <button onclick="generateManySamples()">Generate 100 Samples</button>
+                <button onclick="resetSimulation()">Reset</button>
+                
+                <div class="stats">
+                    <div>Samples Generated: <span id="samplesGenerated">0</span></div>
+                    <div>Intervals Containing µ: <span id="intervalsContainingMean">0</span> (<span id="percentageContaining">0</span>%)</div>
+                </div>
+            </div>
+            
+            <div class="chart-container">
+                <canvas id="ciChart"></canvas>
+            </div>
+        </div>
+    </div>
+    
+    <div class="quiz">
+        <h3>Check Your Understanding</h3>
+        <p><strong>Question:</strong> If you calculate 100 90% confidence intervals from different samples, about how many would you expect to contain the true population mean?</p>
+        <form>
+            <input type="radio" id="q1a" name="quiz1" value="a">
+            <label for="q1a">A) Exactly 90</label><br>
+            <input type="radio" id="q1b" name="quiz1" value="b">
+            <label for="q1b">B) Approximately 90</label><br>
+            <input type="radio" id="q1c" name="quiz1" value="c">
+            <label for="q1c">C) Exactly 95</label><br><br>
+            <button type="button" onclick="checkQuizAnswer()">Submit Answer</button>
+        </form>
+        <p id="quizFeedback" style="display: none; font-weight: bold; margin-top: 10px;"></p>
+    </div>
+    
+    <div class="discussion">
+        <h2>Discussion Prompt</h2>
+        <p>After experimenting with the simulation:</p>
+        <ol>
+            <li>What happens to the width of confidence intervals as you increase the sample size?</li>
+            <li>How does changing the confidence level affect how often the intervals contain the true mean?</li>
+            <li>Can you create a situation where most confidence intervals <em>don't</em> contain the population mean? How?</li>
+        </ol>
+    </div>
+    
+    <script>
+        // Simulation state
+        let samples = [];
+        let samplesGenerated = 0;
+        let intervalsContainingMean = 0;
+        let ciChart;
+        
+        // Initialize chart
+        function initChart() {
+            const ctx = document.getElementById('ciChart').getContext('2d');
+            ciChart = new Chart(ctx, {
+                type: 'scatter',
+                data: {
+                    datasets: [{
+                        label: 'Sample Means',
+                        data: [],
+                        pointRadius: 5,
+                        pointBackgroundColor: '#4285f4'
+                    }, {
+                        label: 'Confidence Intervals',
+                        data: [],
+                        pointRadius: 0,
+                        showLine: true,
+                        borderWidth: 2,
+                        borderColor: '#4285f4',
+                        backgroundColor: '#4285f488',
+                        segment: {
+                            borderWidth: ctx => ctx.p0.vertical ? 2 : 0,
+                            backgroundColor: ctx => ctx.p0.contained ? '#a5d6a788' : '#ef9a9a88'
+                        }
+                    }, {
+                        label: 'Population Mean',
+                        data: [],
+                        pointRadius: 5,
+                        pointBackgroundColor: '#e53935',
+                        showLine: true,
+                        borderColor: '#e53935',
+                        borderWidth: 1,
+                        borderDash: [5, 5]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Sample Number'
+                            },
+                            min: 0,
+                            max: 20
+                        },
+                        y: {
+                            title: {
+                                display: true,
+                                text: 'Value'
+                            },
+                            min: 50,
+                            max: 150
+                        }
+                    },
+                    plugins: {
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    if (context.datasetIndex === 1) {
+                                        return `CI: [${context.raw.ciLow.toFixed(2)}, ${context.raw.ciHigh.toFixed(2)}]`;
+                                    }
+                                    return context.dataset.label + ': ' + context.parsed.y.toFixed(2);
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        // Update slider value displays
+        function updateSliderValues() {
+            document.getElementById('populationMeanValue').textContent = 
+                document.getElementById('populationMean').value;
+            document.getElementById('populationSDValue').textContent = 
+                document.getElementById('populationSD').value;
+            document.getElementById('sampleSizeValue').textContent = 
+                document.getElementById('sampleSize').value;
+        }
+        
+        // Generate a random sample from normal distribution
+        function generateSample() {
+            const populationMean = parseFloat(document.getElementById('populationMean').value);
+            const populationSD = parseFloat(document.getElementById('populationSD').value);
+            const sampleSize = parseInt(document.getElementById('sampleSize').value);
+            const zScore = parseFloat(document.getElementById('confidenceLevel').value);
+            
+            // Generate random sample
+            let sampleSum = 0;
+            let sampleData = [];
+            for (let i = 0; i < sampleSize; i++) {
+                // Box-Muller transform for normal distribution
+                const u1 = Math.random();
+                const u2 = Math.random();
+                const rand = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+                const value = populationMean + rand * populationSD;
+                sampleData.push(value);
+                sampleSum += value;
+            }
+            
+            const sampleMean = sampleSum / sampleSize;
+            
+            // Calculate sample standard deviation
+            let sumSquaredDiffs = 0;
+            sampleData.forEach(x => {
+                sumSquaredDiffs += Math.pow(x - sampleMean, 2);
+            });
+            const sampleSD = Math.sqrt(sumSquaredDiffs / (sampleSize - 1));
+            
+            // Calculate confidence interval
+            const marginOfError = zScore * (sampleSD / Math.sqrt(sampleSize));
+            const ciLow = sampleMean - marginOfError;
+            const ciHigh = sampleMean + marginOfError;
+            
+            // Check if CI contains population mean
+            const containsMean = (ciLow <= populationMean) && (populationMean <= ciHigh);
+            
+            return {
+                sampleMean,
+                ciLow,
+                ciHigh,
+                containsMean,
+                sampleData
+            };
+        }
+        
+        // Add a sample to the chart
+        function addSampleToChart(sample) {
+            samplesGenerated++;
+            if (sample.containsMean) {
+                intervalsContainingMean++;
+            }
+            
+            // Update stats display
+            document.getElementById('samplesGenerated').textContent = samplesGenerated;
+            document.getElementById('intervalsContainingMean').textContent = intervalsContainingMean;
+            document.getElementById('percentageContaining').textContent = 
+                Math.round(intervalsContainingMean / samplesGenerated * 100);
+            
+            // Add to chart data
+            const sampleNum = samplesGenerated;
+            ciChart.data.datasets[0].data.push({
+                x: sampleNum,
+                y: sample.sampleMean
+            });
+            
+            ciChart.data.datasets[1].data.push({
+                x: sampleNum,
+                y: sample.ciLow,
+                ciLow: sample.ciLow,
+                ciHigh: sample.ciHigh,
+                contained: sample.containsMean,
+                vertical: true
+            }, {
+                x: sampleNum,
+                y: sample.ciHigh,
+                vertical: true
+            });
+            
+            // Update population mean reference line
+            const populationMean = parseFloat(document.getElementById('populationMean').value);
+            ciChart.data.datasets[2].data = [{
+                x: 0,
+                y: populationMean
+            }, {
+                x: Math.max(20, sampleNum + 1),
+                y: populationMean
+            }];
+            
+            // Update chart scales
+            ciChart.options.scales.x.max = Math.max(20, sampleNum + 1);
+            ciChart.update();
+        }
+        
+        // Generate one sample
+        function generateOneSample() {
+            const sample = generateSample();
+            samples.push(sample);
+            addSampleToChart(sample);
+        }
+        
+        // Generate many samples
+        function generateManySamples() {
+            for (let i = 0; i < 100; i++) {
+                const sample = generateSample();
+                samples.push(sample);
+                addSampleToChart(sample);
+            }
+        }
+        
+        // Reset simulation
+        function resetSimulation() {
+            samples = [];
+            samplesGenerated = 0;
+            intervalsContainingMean = 0;
+            
+            document.getElementById('samplesGenerated').textContent = '0';
+            document.getElementById('intervalsContainingMean').textContent = '0';
+            document.getElementById('percentageContaining').textContent = '0';
+            
+            ciChart.data.datasets.forEach(dataset => {
+                dataset.data = [];
+            });
+            ciChart.update();
+        }
+        
+        // Quiz check
+        function checkQuizAnswer() {
+            const selected = document.querySelector('input[name="quiz1"]:checked');
+            const feedback = document.getElementById('quizFeedback');
+            
+            if (!selected) {
+                alert("Please select an answer!");
+                return;
+            }
+            
+            if (selected.value === "b") {
+                feedback.innerHTML = "Correct! We expect about 90 out of 100 90% CIs to contain the true parameter.";
+                feedback.style.color = "green";
+            } else {
+                feedback.innerHTML = "Not quite right. The correct answer is B. The number will be approximately (but not exactly) 90.";
+                feedback.style.color = "red";
+            }
+            
+            feedback.style.display = "block";
+        }
+        
+        // Initialize
+        window.onload = function() {
+            initChart();
+            updateSliderValues();
+            
+            // Set up event listeners for sliders
+            document.getElementById('populationMean').addEventListener('input', function() {
+                document.getElementById('populationMeanValue').textContent = this.value;
+                if (samplesGenerated > 0) {
+                    // Update population mean line if we have data
+                    const populationMean = parseFloat(this.value);
+                    ciChart.data.datasets[2].data = [{
+                        x: 0,
+                        y: populationMean
+                    }, {
+                        x: Math.max(20, samplesGenerated + 1),
+                        y: populationMean
+                    }];
+                    ciChart.update();
+                }
+            });
+            
+            document.getElementById('populationSD').addEventListener('input', function() {
+                document.getElementById('populationSDValue').textContent = this.value;
+            });
+            
+            document.getElementById('sampleSize').addEventListener('input', function() {
+                document.getElementById('sampleSizeValue').textContent = this.value;
+            });
+        };
+    </script>
+</body>
+</html>
+
